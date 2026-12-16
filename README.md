@@ -2,6 +2,7 @@
 
 
 [![Live Website](https://img.shields.io/badge/Live_Website-Explore_AstroInsight-0078D4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://shamira2102.github.io/AstroInsight/)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-Watch_Demo-D32F2F?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1ywUzt_B-RIOWdviqeGSD1RoyyOUwiFkA/view?usp=sharing)
 
 **AstroInsight** is a Near-Earth Asteroid (NEA) analytics and planetary defense intelligence platform. It bridges real-time observational data stored in **Supabase (PostgreSQL)** with an **AI-driven multi-class impact risk prediction model** trained on cleaned NASA Near-Earth Object data.
 
