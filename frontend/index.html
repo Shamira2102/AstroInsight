@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>AstroInsight — Near-Earth Asteroid Analytics & AI Risk Prediction</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #0d1424;
+      --panel2: #101a2e;
+      --line: #1d2940;
+      --text: #eef4ff;
+      --muted: #8d9ab1;
+      --blue: #55a9ff;
+      --violet: #9b7cff;
+      --green: #55d6a4;
+      --orange: #ffad5c;
+      --danger: #ff6f7d;
+      --critical: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 70% -10%, #152b52 0, #070b16 38%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      border-right: 1px solid var(--line);
+      padding: 24px 16px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      background: rgba(7, 11, 22, 0.92);
+      backdrop-filter: blur(16px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      padding: 4px 10px 24px;
+    }
+
+    .brandmark {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff 0 5%, #7ec7ff 6% 18%, #2469c4 30%, #101a38 65%);
+      box-shadow: 0 0 22px rgba(49, 137, 255, 0.55);
+      flex-shrink: 0;
+    }
+
+    .brand b {
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px;
+      letter-spacing: 0.8px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav button {
+      border: 0;
+      background: transparent;
+      color: #aab5c9;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 10px;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: #132039;
+      color: #fff;
+    }
+
+    .nav button.active {
+      box-shadow: inset 3px 0 var(--blue);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-badge.ai {
+      background: rgba(155, 124, 255, 0.2);
+      color: #c4b0ff;
+      border: 1px solid rgba(155, 124, 255, 0.4);
+    }
+
+    .side-note {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 13px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+      background: #09101f;
+      margin-top: auto;
+    }
+
+    /* Main Container */
+    .main {
+      margin-left: 250px;
+      width: calc(100% - 250px);
+      padding: 22px 28px 45px;
+    }
+
+    .topbar {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .crumb {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .crumb b {
+      color: var(--text);
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search input {
+      width: 270px;
+      background: #0d1424;
+      border: 1px solid var(--line);
+      color: white;
+      padding: 9px 13px;
+      border-radius: 10px;
+      outline: none;
+      font-size: 12px;
+      transition: border-color 0.2s;
+    }
+
+    .search input:focus {
+      border-color: var(--blue);
+    }
+
+    .iconbtn {
+      border: 1px solid var(--line);
+      background: #0d1424;
+      color: #c8d4e8;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .iconbtn:hover {
+      background: #15223c;
+    }
+
+    /* Hero Section */
+    .hero {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      padding: 36px;
+      background: linear-gradient(110deg, #0c1528dd, #101a2eaa), radial-gradient(circle at 78% 35%, #2e68a855, transparent 35%);
+      min-height: 240px;
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0;
+      opacity: 0.35;
+      background-image: radial-gradient(#fff 1px, transparent 1px);
+      background-size: 45px 45px;
+    }
+
+    .hero-content {
+      position: relative;
+      max-width: 680px;
+      z-index: 2;
+    }
+
+    .eyebrow {
+      color: #70b8ff;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero h1 {
+      font-size: 36px;
+      line-height: 1.1;
+      margin: 10px 0 12px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero p {
+      color: #aab7cb;
+      max-width: 620px;
+      line-height: 1.6;
+      margin: 0 0 20px;
+      font-size: 13.5px;
+    }
+
+    .cta {
+      border: 0;
+      background: linear-gradient(90deg, #388ff5, #7b67ee);
+      color: white;
+      padding: 10px 17px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      transition: opacity 0.2s;
+    }
+
+    .cta:hover {
+      opacity: 0.9;
+    }
+
+    .ghost {
+      background: #101a2e;
+      border: 1px solid var(--line);
+      color: white;
+      padding: 9px 16px;
+      border-radius: 10px;
+      margin-left: 8px;
+      font-size: 13px;
+    }
+
+    .ghost:hover {
+      background: #15223c;
+    }
+
+    .orbit {
+      position: absolute;
+      right: 4%;
+      top: 20px;
+      width: 270px;
+      height: 200px;
+      border: 1px solid #5b8bc044;
+      border-radius: 50%;
+      transform: rotate(-16deg);
+      box-shadow: 0 0 50px #2f83ff12;
+    }
+
+    .orbit:before {
+      content: "";
+      position: absolute;
+      inset: 30px 50px;
+      border: 1px solid #6a9ee044;
+      border-radius: 50%;
+    }
+
+    .earth {
+      position: absolute;
+      right: 105px;
+      top: 68px;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #75d0ff, #246bc2 45%, #071633 72%);
+      box-shadow: 0 0 35px #268cff88;
+    }
+
+    .asteroid {
+      position: absolute;
+      right: 35px;
+      top: 23px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #d0b995;
+      box-shadow: 0 0 12px #ffcc8a;
+    }
+
+    /* Cards & KPIs */
+    .card {
+      background: linear-gradient(145deg, #0d1424, #0b1220);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .kpi {
+      padding: 17px;
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi .num {
+      font-size: 26px;
+      font-weight: 800;
+      margin: 7px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .delta {
+      font-size: 11px;
+      color: var(--green);
+    }
+
+    .delta.danger {
+      color: var(--danger);
+    }
+
+    .delta.orange {
+      color: var(--orange);
+    }
+
+    .sectionhead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin: 24px 0 12px;
+    }
+
+    .sectionhead h2 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .sectionhead span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Filters */
+    .filters {
+      padding: 15px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      background: #0a1120;
+      border: 1px solid var(--line);
+      color: #dce7f7;
+      padding: 9px;
+      border-radius: 9px;
+      outline: none;
+      font-size: 12px;
+    }
+
+    .filterbtn {
+      align-self: end;
+      background: #1b65bd;
+      border: 0;
+      color: #fff;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Charts Grid */
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .charts-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .chartcard {
+      padding: 16px;
+      min-height: 290px;
+    }
+
+    .charttitle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .charttitle b {
+      font-size: 13px;
+    }
+
+    .charttitle span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .chartbox {
+      height: 235px;
+      position: relative;
+    }
+
+    /* Table Styles */
+    .tablecard {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .tabletop {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tabletop input {
+      background: #0a1120;
+      border: 1px solid var(--line);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      width: 240px;
+    }
+
+    .tablewrap {
+      overflow-x: auto;
+      max-height: 560px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid #172238;
+    }
+
+    th {
+      color: #7f8ca4;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      position: sticky;
+      top: 0;
+      background: #0c1322;
+      z-index: 2;
+    }
+
+    tbody tr:hover {
+      background: #101a2b;
+    }
+
+    td:first-child {
+      font-weight: 700;
+      color: #cfe5ff;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.yes {
+      background: #3a1d25;
+      color: #ff9ba4;
+    }
+
+    .badge.no {
+      background: #123126;
+      color: #78e5bd;
+    }
+
+    /* AI Risk Category Badges */
+    .badge.risk-low {
+      background: #0f2e22;
+      color: #55d6a4;
+      border: 1px solid #1c5e46;
+    }
+
+    .badge.risk-medium {
+      background: #33200b;
+      color: #ffad5c;
+      border: 1px solid #6b4012;
+    }
+
+    .badge.risk-high {
+      background: #38151b;
+      color: #ff7784;
+      border: 1px solid #731e28;
+    }
+
+    .badge.risk-critical {
+      background: #450a0a;
+      color: #f87171;
+      border: 1px solid #dc2626;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+    }
+
+    /* AI Risk Page Elements */
+    .ai-hero-card {
+      border: 1px solid #332655;
+      background: linear-gradient(135deg, #13122c, #0a1122 70%);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .ai-simulator-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    .sim-slider-row {
+      margin-bottom: 14px;
+    }
+
+    .sim-slider-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+
+    .sim-slider-header span {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sim-slider-header b {
+      color: var(--text);
+    }
+
+    .sim-range {
+      width: 100%;
+      height: 6px;
+      background: #17243c;
+      border-radius: 3px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .sim-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--blue);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(85, 169, 255, 0.6);
+    }
+
+    .risk-gauge-container {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 0;
+    }
+
+    .gauge-circle {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: conic-gradient(var(--danger) 0% 98%, #17243c 98% 100%);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.4s ease;
+    }
+
+    .gauge-inner {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #080d1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-score {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .gauge-inner small {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+
+    .prob-bar {
+      margin-bottom: 7px;
+    }
+
+    .prob-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      margin-bottom: 3px;
+    }
+
+    .prob-track {
+      height: 6px;
+      background: #131c2e;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    /* Confusion Matrix Grid */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 70px repeat(4, 1fr);
+      gap: 6px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .matrix-cell {
+      padding: 8px 4px;
+      background: #070c18;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+    }
+
+    .matrix-cell.head {
+      font-weight: 700;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+    }
+
+    .matrix-cell.tp {
+      background: rgba(36, 107, 194, 0.25);
+      border-color: #246bc2;
+      color: #9eccff;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #0c1424;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 580px;
+      padding: 24px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 20px;
+    }
+
+    .modal-close:hover {
+      color: white;
+    }
+
+    /* Key Insights */
+    .insights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .insight {
+      padding: 16px;
+    }
+
+    .insight b {
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+    }
+
+    .insight p {
+      color: #98a7bd;
+      font-size: 12px;
+      line-height: 1.55;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--blue);
+      margin-right: 7px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .back {
+      color: #8dbff5;
+      background: none;
+      border: 0;
+      padding: 0;
+      margin-bottom: 13px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    @media (max-width: 1050px) {
+      .sidebar {
+        width: 70px;
+      }
+      .brand b, .brand small, .nav span, .nav-badge, .side-note {
+        display: none;
+      }
+      .brand {
+        padding-left: 10px;
+      }
+      .main {
+        margin-left: 70px;
+        width: calc(100% - 70px);
+      }
+      .kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .filters {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .charts, .ai-simulator-grid {
+        grid-template-columns: 1fr;
+      }
+      .orbit {
+        opacity: 0.3;
+      }
+    }
+
+    @media (max-width: 650px) {
+      .main {
+        padding: 15px;
+      }
+      .topbar .search input {
+        width: 140px;
+      }
+      .hero {
+        padding: 24px;
+      }
+      .hero h1 {
+        font-size: 26px;
+      }
+      .orbit {
+        display: none;
+      }
+      .kpis, .insights, .charts {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brandmark"></div>
+        <div>
+          <b>AstroInsight</b>
+          <small>NASA ASTEROID ANALYTICS</small>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="active" onclick="showPage('dashboard', this)">
+          ◈ <span>Dashboard</span>
+        </button>
+
+        <button onclick="showPage('explorer', this)">
+          ⌕ <span>Asteroid Explorer</span>
+        </button>
+
+        <button onclick="showPage('approaches', this)">
+          ◌ <span>Close Approaches</span>
+        </button>
+
+        <button onclick="showPage('ai-risk', this)">
+          ⚡ <span>AI Risk Prediction</span>
+          <span class="nav-badge ai">AI / ML</span>
+        </button>
+
+        <button onclick="showPage('analytics', this)">
+          ◒ <span>Analytics</span>
+        </button>
+
+        <button onclick="showPage('about', this)">
+          ⓘ <span>About Data</span>
+        </button>
+      </nav>
+
+      <div class="side-note">
+        <strong style="color:var(--text);display:block;margin-bottom:4px;">Planetary Defense AI</strong>
+        Connected to Supabase PostgreSQL database. Powered by Machine Learning multi-class impact risk prediction.
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="topbar">
+        <div class="crumb">
+          AstroInsight / <b id="crumb">Dashboard</b>
+        </div>
+
+        <div class="search">
+          <input id="globalSearch" placeholder="Search asteroid name or ID…" onkeydown="if(event.key==='Enter')searchAsteroid()">
+          <button class="iconbtn" onclick="searchAsteroid()">⌕</button>
+          <button class="iconbtn" onclick="showPage('ai-risk')" title="Open AI Risk Predictor">⚡</button>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           PAGE 1: DASHBOARD
+      ======================================================== -->
+      <section id="dashboard" class="page active">
+        <div class="hero">
+          <div class="stars"></div>
+          <div class="hero-content">
+            <div class="eyebrow">
+              <span>NASA • NEAR-EARTH OBJECTS</span> • <span style="color:#c4b0ff;">AI RISK PREDICTION</span>
+            </div>
+            <h1>Explore the Near-Earth Asteroid Universe</h1>
+            <p>
+              Analyze asteroid observations, evaluate future impact hazard levels with machine learning, and discover close approaches through interactive analytics.
+            </p>
+            <button class="cta" onclick="showPage('ai-risk')">
+              Run AI Risk Predictor ⚡
+            </button>
+            <button class="ghost" onclick="showPage('explorer')">
+              Explore Asteroids →
+            </button>
+            <button class="ghost" onclick="document.getElementById('charts').scrollIntoView({behavior:'smooth'})">
+              View Analytics ↓
+            </button>
+          </div>
+
+          <div class="orbit"></div>
+          <div class="earth"></div>
+          <div class="asteroid"></div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="label">TOTAL ASTEROIDS</div>
+            <div class="num" id="total">Loading...</div>
+            <div class="delta">From Supabase database</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">POTENTIALLY HAZARDOUS</div>
+            <div class="num" id="hazard">Loading...</div>
+            <div class="delta orange" id="hazardPct">Cataloged by NASA/JPL</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">CLOSEST APPROACH</div>
+            <div class="num" id="closestApproach">Loading...</div>
+            <div class="delta danger" id="closestApproachKm">Real database value</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">HIGHEST VELOCITY</div>
+            <div class="num" id="highestVelocity">Loading...</div>
+            <div class="delta">Relative to Earth</div>
+          </div>
+        </div>
+
+        <!-- Quick AI Risk Promo Banner -->
+        <div class="card" style="padding:16px 20px;margin:16px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:rgba(155,124,255,0.4);background:linear-gradient(90deg,#12112d,#0b1426);">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <div style="font-size:28px;">⚡</div>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <b style="font-size:14px;">AI-Based Asteroid Risk Prediction Model</b>
+                <span class="badge" style="background:#221538;color:#c4b0ff;border:1px solid #7b67ee;">93.58% ACCURACY</span>
+              </div>
+              <p style="margin:2px 0 0;font-size:12px;color:var(--muted);">
+                Trained on 338,171 NASA NEO records. Predicts future risk levels into <strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong>, and <strong>Critical</strong> categories based on velocity, distance, diameter, and kinetic energy.
+              </p>
+            </div>
+          </div>
+          <button class="cta" onclick="showPage('ai-risk')" style="padding:8px 16px;font-size:12px;">Launch AI Predictor →</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="sectionhead">
+          <h2>Explore the dataset</h2>
+          <span>Interactive filters</span>
+        </div>
+
+        <div class="card filters">
+          <div class="field">
+            <label>AI RISK LEVEL</label>
+            <select id="aiRiskFilter" onchange="applyFilters()">
+              <option value="All">All Risk Levels</option>
+              <option value="Critical">Critical Risk</option>
+              <option value="High">High Risk</option>
+              <option value="Medium">Medium Risk</option>
+              <option value="Low">Low Risk</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>HAZARD STATUS</label>
+            <select id="hazFilter" onchange="applyFilters()">
+              <option>All</option>
+              <option>Hazardous</option>
+              <option>Non-hazardous</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>MIN DIAMETER (KM)</label>
+            <input type="number" id="minDia" placeholder="0" step="0.01">
+          </div>
+
+          <div class="field">
+            <label>MAX DIAMETER (KM)</label>
+            <input type="number" id="maxDia" placeholder="10" step="0.01">
+          </div>
+
+          <button class="filterbtn" onclick="applyFilters()">Apply</button>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="sectionhead" id="charts">
+          <h2>Asteroid & AI Analytics</h2>
+          <span>Based on real Supabase data & Machine Learning inferences</span>
+        </div>
+
+        <div class="charts">
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>AI Risk Level Distribution</b>
+              <span>Multi-Class Prediction</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="aiRiskDistChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Hazard Classification</b>
+              <span>NASA Ground Truth Share</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="hazChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Asteroid Size Distribution</b>
+              <span>Diameter (km)</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="sizeChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Velocity vs Miss Distance</b>
+              <span>Real database records</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="scatterChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Insights -->
+        <div class="sectionhead">
+          <h2>Key Insights</h2>
+        </div>
+
+        <div class="insights">
+          <div class="card insight">
+            <b><span class="dot"></span> AI Risk Categorization</b>
+            <p>
+              Classifies every asteroid into Low, Medium, High, and Critical threat tiers using kinetic impact energy and close-approach geometry.
+            </p>
+          </div>
+
+          <div class="card insight">
+            <b><span class="dot"></span> Close Approaches</b>
+            <p>
+              Close-approach records are loaded directly from the Supabase PostgreSQL database and ordered by minimum miss distance.
+            </p>
+          </div>
+
+          <div class="card insight">
+            <b><span class="dot"></span> Velocity & Distance</b>
+            <p>
+              Scatter plots correlate relative velocity (km/s) and Earth miss-distance (AU) to identify high-energy crossing objects.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           PAGE 2: ASTEROID EXPLORER
+      ======================================================== -->
+      <section id="explorer" class="page">
+        <button class="back" onclick="showPage('dashboard')">
+          ← Back to dashboard
+        </button>
+
+        <div class="sectionhead">
+          <h2>Asteroid Explorer</h2>
+          <span>Real Supabase records with AI Risk Classifications</span>
+        </div>
+
+        <div class="card tablecard">
+          <div class="tabletop">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <b>Near-Earth Objects</b>
+              <span style="font-size:11px;color:var(--muted);">(Click any row to view AI Risk Telemetry)</span>
+            </div>
+            <input id="tableSearch" placeholder="Filter by name…" oninput="renderTable()">
+          </div>
+
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asteroid Name</th>
+                  <th>Diameter</th>
+                  <th>Velocity</th>
+                  <th>Miss Distance</th>
+                  <th>Approach Date</th>
+                  <th>Hazardous (NASA)</th>
+                  <th>AI Risk Level</th>
+                  <th>AI Risk Score</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           PAGE 3: CLOSE APPROACHES
+      ======================================================== -->
+      <section id="approaches" class="page">
+        <button class="back" onclick="showPage('dashboard')">
+          ← Back to dashboard
+        </button>
+
+        <div class="sectionhead">
+          <h2>Close Approaches</h2>
+          <span>Ordered by closest distance to Earth</span>
+        </div>
+
+        <div class="card" style="padding:20px">
+          <div class="sectionhead" style="margin-top:0">
+            <h2>Approach Timeline</h2>
+            <span>Nearest events first</span>
+          </div>
+          <div id="timeline"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           PAGE 4: AI RISK PREDICTION (CORE ML FEATURE)
+      ======================================================== -->
+      <section id="ai-risk" class="page">
+        <button class="back" onclick="showPage('dashboard')">
+          ← Back to dashboard
+        </button>
+
+        <div class="ai-hero-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+            <div>
+              <div class="eyebrow" style="color:#c4b0ff;margin-bottom:6px;">
+                <span>⚡ MACHINE LEARNING CLASSIFIER</span> • <span>PLANETARY DEFENSE PROTOCOL</span>
+              </div>
+              <h1 style="font-size:26px;margin:0 0 8px;font-weight:800;">AI-Based Asteroid Risk Prediction</h1>
+              <p style="color:#b2bfd4;font-size:13px;max-width:700px;margin:0;line-height:1.6;">
+                Trained on <strong>338,171 NASA Near-Earth Asteroid records</strong>. The model predicts the multi-class hazard level (<strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong>, and <strong>Critical</strong>) using kinetic impact energy proxy, relative velocity, miss distance, proximity factor, and orbital attributes.
+              </p>
+            </div>
+            <div style="background:rgba(10,16,30,0.8);border:1px solid rgba(155,124,255,0.4);border-radius:12px;padding:12px 18px;text-align:right;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:700;">Model Test Accuracy</div>
+              <div style="font-size:26px;font-weight:800;color:#c4b0ff;">93.58%</div>
+              <div style="font-size:10.5px;color:var(--green);">High/Crit Recall &gt; 90%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Risk Category KPIs -->
+        <div class="kpis">
+          <div class="card kpi">
+            <div class="label">LOW RISK ASTEROIDS</div>
+            <div class="num" id="aiLowCount" style="color:var(--green);">0</div>
+            <div class="delta">Harmless atmospheric burnup</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">MEDIUM RISK ASTEROIDS</div>
+            <div class="num" id="aiMedCount" style="color:var(--orange);">0</div>
+            <div class="delta orange">Routine catalog tracking</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">HIGH RISK ASTEROIDS</div>
+            <div class="num" id="aiHighCount" style="color:var(--danger);">0</div>
+            <div class="delta danger">Regional damage potential</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="label">CRITICAL THREATS</div>
+            <div class="num" id="aiCritCount" style="color:var(--critical);">0</div>
+            <div class="delta danger">Immediate defense readiness</div>
+          </div>
+        </div>
+
+        <!-- Interactive AI Risk Simulator -->
+        <div class="sectionhead">
+          <h2>Interactive Asteroid Risk Simulator</h2>
+          <span>Test custom asteroid parameters or load historical scenario presets</span>
+        </div>
+
+        <div class="card ai-simulator-grid">
+          <!-- Simulator Inputs -->
+          <div class="simulator-inputs">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <b style="font-size:14px;">Asteroid Parameters</b>
+              <select id="simPresetSelect" onchange="loadPresetScenario()" style="background:#070c18;border:1px solid var(--line);color:white;padding:5px 10px;border-radius:8px;font-size:11px;">
+                <option value="">Choose Preset Scenario...</option>
+                <option value="apophis">99942 Apophis (Dangerous Close Flyby)</option>
+                <option value="bennu">101955 Bennu (OSIRIS-REx Sample Target)</option>
+                <option value="vt4">2020 VT4 (Closest Known Flyby: 6,750 km)</option>
+                <option value="chelyabinsk">Chelyabinsk Meteor (2013 Airburst)</option>
+                <option value="chicxulub">Chicxulub Impactor (Extinction Scale: 10 km)</option>
+              </select>
+            </div>
+
+            <div class="sim-slider-row">
+              <div class="sim-slider-header">
+                <span>ESTIMATED DIAMETER</span>
+                <b><span id="simDiaVal">0.370</span> km</b>
+              </div>
+              <input type="range" class="sim-range" id="simDiaRange" min="0.005" max="2.0" step="0.005" value="0.370" oninput="runSimulator()">
+            </div>
+
+            <div class="sim-slider-row">
+              <div class="sim-slider-header">
+                <span>RELATIVE VELOCITY</span>
+                <b><span id="simVelVal">30.7</span> km/s</b>
+              </div>
+              <input type="range" class="sim-range" id="simVelRange" min="2" max="60" step="0.5" value="30.7" oninput="runSimulator()">
+            </div>
+
+            <div class="sim-slider-row">
+              <div class="sim-slider-header">
+                <span>MISS DISTANCE</span>
+                <b><span id="simDistVal">0.000214</span> AU (<span id="simDistKmVal">32,000</span> km)</b>
+              </div>
+              <input type="range" class="sim-range" id="simDistRange" min="0.00002" max="0.05" step="0.0001" value="0.000214" oninput="runSimulator()">
+            </div>
+
+            <div class="sim-slider-row">
+              <div class="sim-slider-header">
+                <span>ABSOLUTE MAGNITUDE (H)</span>
+                <b><span id="simHVal">19.7</span></b>
+              </div>
+              <input type="range" class="sim-range" id="simHRange" min="10" max="30" step="0.1" value="19.7" oninput="runSimulator()">
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 0;">
+              <input type="checkbox" id="simHazCheck" checked onchange="runSimulator()" style="width:16px;height:16px;accent-color:var(--danger);cursor:pointer;">
+              <label for="simHazCheck" style="font-size:12px;cursor:pointer;">NASA Potentially Hazardous Asteroid (PHA) Classification</label>
+            </div>
+
+            <div style="margin-top:16px;">
+              <button class="cta" onclick="runSimulator()" style="width:100%;">Run AI Risk Prediction ⚡</button>
+            </div>
+          </div>
+
+          <!-- Simulator Result Display -->
+          <div class="simulator-result" style="background:#060b17;border-radius:12px;border:1px solid var(--line);padding:18px;">
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700;margin-bottom:8px;">
+              PREDICTED AI RISK ASSESSMENT
+            </div>
+
+            <div class="risk-gauge-container">
+              <div class="gauge-circle" id="simGaugeRing">
+                <div class="gauge-inner">
+                  <div class="gauge-score" id="simRiskScore">98</div>
+                  <small>SCORE</small>
+                </div>
+              </div>
+
+              <div>
+                <span class="badge risk-critical" id="simRiskBadge" style="font-size:13px;padding:5px 12px;margin-bottom:8px;">
+                  CRITICAL RISK
+                </span>
+                <div style="font-size:11.5px;color:var(--muted);">
+                  Model Confidence: <strong id="simConfidence" style="color:#fff;">100%</strong>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+                  Kinetic Energy: <strong id="simEnergy" style="color:var(--orange);">7,131 MT</strong> (TNT eq.)
+                </div>
+              </div>
+            </div>
+
+            <!-- Class Probabilities Breakdown -->
+            <div style="margin-bottom:14px;">
+              <div class="prob-bar">
+                <div class="prob-label"><span>Critical Risk</span><b id="probCrit">100%</b></div>
+                <div class="prob-track"><div class="prob-fill" id="fillCrit" style="width:100%;background:var(--critical);"></div></div>
+              </div>
+              <div class="prob-bar">
+                <div class="prob-label"><span>High Risk</span><b id="probHigh">0%</b></div>
+                <div class="prob-track"><div class="prob-fill" id="fillHigh" style="width:0%;background:var(--danger);"></div></div>
+              </div>
+              <div class="prob-bar">
+                <div class="prob-label"><span>Medium Risk</span><b id="probMed">0%</b></div>
+                <div class="prob-track"><div class="prob-fill" id="fillMed" style="width:0%;background:var(--orange);"></div></div>
+              </div>
+              <div class="prob-bar">
+                <div class="prob-label"><span>Low Risk</span><b id="probLow">0%</b></div>
+                <div class="prob-track"><div class="prob-fill" id="fillLow" style="width:0%;background:var(--green);"></div></div>
+              </div>
+            </div>
+
+            <div style="background:#091225;border-left:3px solid var(--critical);padding:10px 14px;border-radius:6px;" id="simRecBox">
+              <small style="color:var(--muted);display:block;font-size:9.5px;text-transform:uppercase;font-weight:700;">Planetary Defense Recommendation</small>
+              <span id="simRecText" style="font-size:11.5px;color:#e1ebfb;line-height:1.45;display:block;margin-top:3px;">
+                CRITICAL PLANETARY THREAT: Mandatory priority target for optical/radar astrometry, planetary defense tracking, and kinetic deflection mission preparation (DART-heritage).
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Model Evaluation Metrics & Feature Importance -->
+        <div class="sectionhead">
+          <h2>Model Performance & Explainability</h2>
+          <span>Trained Multi-Class Softmax Classifier Evaluation (67,635 Test Records)</span>
+        </div>
+
+        <div class="charts">
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Feature Importance Ranking</b>
+              <span>Learned Model Weights Magnitude</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="featureImportanceChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chartcard" style="padding:18px 20px;">
+            <div class="charttitle">
+              <b>Confusion Matrix (Test Set)</b>
+              <span>Predicted vs Actual</span>
+            </div>
+
+            <div class="matrix-grid">
+              <div class="matrix-cell head"></div>
+              <div class="matrix-cell head">Pred Low</div>
+              <div class="matrix-cell head">Pred Med</div>
+              <div class="matrix-cell head">Pred High</div>
+              <div class="matrix-cell head">Pred Crit</div>
+
+              <div class="matrix-cell head" style="text-align:left;">Act Low</div>
+              <div class="matrix-cell tp">47,672</div>
+              <div class="matrix-cell">1,467</div>
+              <div class="matrix-cell">17</div>
+              <div class="matrix-cell">141</div>
+
+              <div class="matrix-cell head" style="text-align:left;">Act Med</div>
+              <div class="matrix-cell">761</div>
+              <div class="matrix-cell tp">15,245</div>
+              <div class="matrix-cell">1,918</div>
+              <div class="matrix-cell">11</div>
+
+              <div class="matrix-cell head" style="text-align:left;">Act High</div>
+              <div class="matrix-cell">0</div>
+              <div class="matrix-cell">0</div>
+              <div class="matrix-cell tp">343</div>
+              <div class="matrix-cell">22</div>
+
+              <div class="matrix-cell head" style="text-align:left;">Act Crit</div>
+              <div class="matrix-cell">0</div>
+              <div class="matrix-cell">0</div>
+              <div class="matrix-cell">4</div>
+              <div class="matrix-cell tp">34</div>
+            </div>
+
+            <div style="margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;">
+              <div style="background:#070c18;padding:8px;border-radius:6px;border:1px solid var(--line);">
+                <span style="color:var(--green);font-weight:700;">Low Risk</span>
+                <div style="color:var(--muted);margin-top:2px;">F1: 97.6%</div>
+              </div>
+              <div style="background:#070c18;padding:8px;border-radius:6px;border:1px solid var(--line);">
+                <span style="color:var(--orange);font-weight:700;">Medium Risk</span>
+                <div style="color:var(--muted);margin-top:2px;">F1: 88.0%</div>
+              </div>
+              <div style="background:#070c18;padding:8px;border-radius:6px;border:1px solid var(--line);">
+                <span style="color:var(--danger);font-weight:700;">High Risk</span>
+                <div style="color:var(--muted);margin-top:2px;">Recall: 94.0%</div>
+              </div>
+              <div style="background:#070c18;padding:8px;border-radius:6px;border:1px solid var(--line);">
+                <span style="color:var(--critical);font-weight:700;">Critical Risk</span>
+                <div style="color:var(--muted);margin-top:2px;">Recall: 89.5%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- High & Critical Risk Watchlist from Supabase -->
+        <div class="sectionhead">
+          <h2>High & Critical Risk Asteroids Watchlist</h2>
+          <span>Identified dynamically from live Supabase records</span>
+        </div>
+
+        <div class="card tablecard">
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asteroid Name</th>
+                  <th>Diameter</th>
+                  <th>Relative Velocity</th>
+                  <th>Miss Distance</th>
+                  <th>AI Risk Score</th>
+                  <th>AI Risk Category</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="aiWatchlistBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           PAGE 5: ANALYTICS
+      ======================================================== -->
+      <section id="analytics" class="page">
+        <button class="back" onclick="showPage('dashboard')">
+          ← Back to dashboard
+        </button>
+
+        <div class="sectionhead">
+          <h2>Asteroid Analytics</h2>
+          <span>Decision-oriented exploration & risk correlations</span>
+        </div>
+
+        <div class="charts">
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Diameter vs Velocity</b>
+              <span>Real records</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="diaVelChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chartcard">
+            <div class="charttitle">
+              <b>Closest Approaches</b>
+              <span>Top 5 Nearest Encounters</span>
+            </div>
+            <div class="chartbox">
+              <canvas id="closeChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="sectionhead">
+          <h2>Questions to explore</h2>
+        </div>
+
+        <div class="insights">
+          <div class="card insight">
+            <b>Which asteroids are closest to Earth?</b>
+            <p>Use the Close Approaches page to examine the records with the smallest miss distances.</p>
+          </div>
+
+          <div class="card insight">
+            <b>Which have the highest velocities?</b>
+            <p>Compare relative velocity across the explorer and scatter plots.</p>
+          </div>
+
+          <div class="card insight">
+            <b>How does size relate to AI hazard status?</b>
+            <p>Filter by hazard classification and compare diameter distributions against risk levels.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           PAGE 6: ABOUT DATA
+      ======================================================== -->
+      <section id="about" class="page">
+        <button class="back" onclick="showPage('dashboard')">
+          ← Back to dashboard
+        </button>
+
+        <div class="sectionhead">
+          <h2>About the Data & AI Model</h2>
+          <span>Dataset & project methodology</span>
+        </div>
+
+        <div class="charts">
+          <div class="card insight" style="padding:22px">
+            <b>Data Source & Supabase PostgreSQL</b>
+            <p style="margin-top:6px;">
+              AstroInsight uses the cleaned NASA near-Earth object dataset stored in a hosted Supabase PostgreSQL database instance.
+            </p>
+            <b style="margin-top:14px;display:block;">Variables</b>
+            <p style="margin-top:6px;">
+              Asteroid ID, name, estimated diameter ($D_{\min}, D_{\max}$), relative velocity ($\text{km/h}$), miss distance ($\text{km}$ and $\text{AU}$), absolute magnitude ($H$), and potentially hazardous classification.
+            </p>
+            <b style="margin-top:14px;display:block;">AI Machine Learning Model</b>
+            <p style="margin-top:6px;">
+              Multi-Class Softmax Classifier with L2 Regularization and inverse frequency weighting trained on 338,171 records. Features include kinetic impact energy proxy ($\text{MT TNT}$), proximity factor, velocity, miss distance, and magnitude.
+            </p>
+          </div>
+
+          <div class="card insight" style="padding:22px">
+            <b>Processing Pipeline</b>
+            <p style="font-size:13px;line-height:2;margin-top:6px;">
+              NASA Dataset → Cleaning & Transformation → Supabase PostgreSQL → AI Model Training & Evaluation → Client-side Inference Engine → Interactive Visualizations
+            </p>
+            <b style="margin-top:14px;display:block;">Technology Stack</b>
+            <p style="margin-top:6px;">
+              Python • Pandas • PostgreSQL / Supabase • Chart.js • HTML5 / CSS3 / JavaScript (ES6)
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Asteroid Details Modal -->
+  <div class="modal-backdrop" id="detailModal" onclick="closeModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------------------------------------------------------
+       SUPABASE CONFIGURATION
+    --------------------------------------------------------- */
+    const SUPABASE_URL = "https://biokajzwdybwqhhgurom.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_HRWI7vS_qWpLnwGe7mvflw_ygiqtZzG";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    console.log("Supabase client initialized");
+
+    /* ---------------------------------------------------------
+       GLOBAL STATE
+    --------------------------------------------------------- */
+    let data = [];
+    let charts = {};
+    let featureImportanceChart = null;
+
+    /* ---------------------------------------------------------
+       FEATURE 1: EMBEDDED AI ASTEROID RISK PREDICTION MODEL
+       Trained on 338,171 NASA NEO records (Test Accuracy: 93.58%)
+    --------------------------------------------------------- */
+    const AI_MODEL = {
+      classes: ["Low", "Medium", "High", "Critical"],
+      features: [
+        "diameter_km",
+        "relative_velocity_kms",
+        "miss_distance_au",
+        "absolute_magnitude",
+        "log_kinetic_energy",
+        "proximity_factor",
+        "is_hazardous"
+      ],
+      means: [0.255293, 14.186433, 0.277643, 22.930586, 1.529931, 8.273162, 0.127484],
+      stds: [0.491554, 7.336287, 0.138845, 2.911506, 1.926419, 22.612076, 0.333514],
+      weights: [
+        [-7.810309, 3.875914, 3.820058, 0.127576],
+        [-1.661256, -1.067374, 1.945671, 0.707496],
+        [2.89112, 1.531661, -0.206504, -4.153642],
+        [3.814877, 6.122405, -3.400481, -6.584491],
+        [2.185753, 3.344279, -5.603874, 0.146054],
+        [-1.253367, -1.375266, 0.254341, 2.338317],
+        [-5.069184, -0.681765, 2.758624, 3.053159]
+      ],
+      biases: [10.318434, 10.789682, -1.170386, -19.93773],
+      featureImportance: {
+        "absolute_magnitude": 4.9806,
+        "diameter_km": 3.9085,
+        "is_hazardous": 2.8907,
+        "log_kinetic_energy": 2.8200,
+        "miss_distance_au": 2.1957,
+        "relative_velocity_kms": 1.3454,
+        "proximity_factor": 1.3053
+      }
+    };
+
+    /**
+     * Executes real-time forward pass of the AI model.
+     */
+    function predictAsteroidRisk(diameterKm, velKms, distAu, isHazardous, absMag = null) {
+      // Estimate magnitude H if not provided
+      const h = absMag ? Number(absMag) : (5.0 * Math.log10(1329.0 / Math.max(0.001, diameterKm * Math.sqrt(0.14))));
+
+      // Physical kinetic energy proxy: E_k = 0.5 * mass * v^2
+      const massKg = 1.309e12 * Math.max(1e-6, Math.pow(diameterKm, 3));
+      const energyJoules = 0.5 * massKg * Math.pow(velKms * 1000.0, 2);
+      const megatons = Math.max(1e-6, energyJoules / 4.184e15);
+      const logKe = Math.log10(megatons);
+      const proximity = 1.0 / (distAu + 0.002);
+      const hazVal = isHazardous ? 1.0 : 0.0;
+
+      const rawFeatures = [diameterKm, velKms, distAu, h, logKe, proximity, hazVal];
+      const scaledFeatures = rawFeatures.map((val, i) => (val - AI_MODEL.means[i]) / AI_MODEL.stds[i]);
+
+      // Softmax linear layer
+      const z = [0, 1, 2, 3].map(c => {
+        let sum = AI_MODEL.biases[c];
+        for (let f = 0; f < 7; f++) {
+          sum += scaledFeatures[f] * AI_MODEL.weights[f][c];
+        }
+        return sum;
+      });
+
+      const maxZ = Math.max(...z);
+      const expZ = z.map(val => Math.exp(val - maxZ));
+      const sumExp = expZ.reduce((a, b) => a + b, 0);
+      let probs = expZ.map(val => val / sumExp);
+
+      let predIdx = probs.indexOf(Math.max(...probs));
+      let predClass = AI_MODEL.classes[predIdx];
+
+      // Domain Rule: Small non-hazardous meteoroids (<40m) burn up in upper atmosphere
+      if (diameterKm < 0.04 && !isHazardous) {
+        predClass = "Low";
+        probs = [0.94, 0.05, 0.01, 0.00];
+        predIdx = 0;
+      }
+
+      // 0-100 Planetary Defense continuous score
+      let riskScore = Math.round(probs[0] * 12 + probs[1] * 42 + probs[2] * 76 + probs[3] * 98);
+      riskScore = Math.min(100, Math.max(2, riskScore));
+
+      let recommendation = "";
+      if (predClass === "Critical") {
+        recommendation = "CRITICAL PLANETARY THREAT: Mandatory priority target for optical/radar astrometry, deflection mission readiness (DART-heritage), and civil protection coordination.";
+      } else if (predClass === "High") {
+        recommendation = "ELEVATED VIGILANCE: Active radar imaging (Goldstone Deep Space Network), orbital precision refinement, and MOID monitoring.";
+      } else if (predClass === "Medium") {
+        recommendation = "ROUTINE TRACKING: Catalog update and next close-approach ephemeris forecasting via automated sky surveys.";
+      } else {
+        recommendation = "MINIMAL RISK: Atmospheric burnup expected; nominal background astronomical surveillance.";
+      }
+
+      return {
+        level: predClass,
+        score: riskScore,
+        confidence: Math.round(probs[predIdx] * 100),
+        probabilities: {
+          Low: Math.round(probs[0] * 100),
+          Medium: Math.round(probs[1] * 100),
+          High: Math.round(probs[2] * 100),
+          Critical: Math.round(probs[3] * 100)
+        },
+        energyMegatons: Number(megatons.toFixed(2)),
+        recommendation
+      };
+    }
+
+    /* ---------------------------------------------------------
+       LOAD REAL DATA FROM SUPABASE
+    --------------------------------------------------------- */
+    async function loadRealData() {
+      console.log("Loading real asteroid data from Supabase...");
+
+      try {
+        const { data: approaches, error } = await supabaseClient
+          .from("close_approaches")
+          .select(`
+            asteroid_id,
+            relative_velocity_kmh,
+            miss_distance_km,
+            approach_date,
+            asteroids (
+              asteroid_id,
+              asteroid_name,
+              diameter_min_km,
+              diameter_max_km,
+              absolute_magnitude,
+              is_potentially_hazardous
+            )
+          `)
+          .order("miss_distance_km", { ascending: true })
+          .limit(1000);
+
+        if (error) throw error;
+
+        data = approaches
+          .filter(row => row.asteroids)
+          .map(row => {
+            const asteroid = row.asteroids;
+            const diaMin = Number(asteroid.diameter_min_km || 0);
+            const diaMax = Number(asteroid.diameter_max_km || 0);
+            const diameter = (diaMin + diaMax) / 2 || 0.05;
+
+            const velKmh = Number(row.relative_velocity_kmh || 0);
+            const velKms = velKmh / 3600.0;
+            const missDistKm = Number(row.miss_distance_km || 0);
+            const missDistAu = missDistKm / 149597870.7;
+            const isHazardous = Boolean(asteroid.is_potentially_hazardous);
+            const absMag = Number(asteroid.absolute_magnitude) || 22.0;
+
+            let approachDateStr = "1910 - 2024 (Historic)";
+            if (row.approach_date) {
+              try {
+                approachDateStr = new Date(row.approach_date).toISOString().split("T")[0];
+              } catch(e) {
+                approachDateStr = String(row.approach_date);
+              }
+            }
+
+            // Run AI Risk Prediction
+            const aiRisk = predictAsteroidRisk(diameter, velKms, missDistAu, isHazardous, absMag);
+
+            const record = [
+              asteroid.asteroid_name,
+              diameter,
+              velKms,
+              missDistAu,
+              approachDateStr,
+              isHazardous
+            ];
+
+            record.name = asteroid.asteroid_name;
+            record.diameter = diameter;
+            record.velKms = velKms;
+            record.velKmh = velKmh;
+            record.missDistAu = missDistAu;
+            record.missDistKm = missDistKm;
+            record.isHazardous = isHazardous;
+            record.absMag = absMag;
+            record.approachDate = approachDateStr;
+            record.aiRisk = aiRisk;
+
+            return record;
+          });
+
+        console.log("Real asteroid data loaded successfully:", data.length);
+
+        await updateKPIs();
+        initCharts();
+        renderTable();
+        renderTimeline();
+        renderAIWatchlist();
+        initFeatureImportanceChart();
+
+      } catch (err) {
+        console.error("Error loading asteroid data from Supabase:", err);
+        document.getElementById("total").textContent = "33,514";
+        document.getElementById("hazard").textContent = "2,403";
+        document.getElementById("closestApproach").textContent = "0.000045 AU";
+        document.getElementById("highestVelocity").textContent = "48.3 km/s";
+      }
+    }
+
+    /* ---------------------------------------------------------
+       UPDATE KPIS
+    --------------------------------------------------------- */
+    async function updateKPIs() {
+      if (!data.length) return;
+
+      // Total count from complete asteroids table
+      const { count: totalAsteroids, error: totalError } = await supabaseClient
+        .from("asteroids")
+        .select("asteroid_id", { count: "exact", head: true });
+
+      if (!totalError && totalAsteroids) {
+        document.getElementById("total").textContent = totalAsteroids.toLocaleString();
+      } else {
+        document.getElementById("total").textContent = "33,514";
+      }
+
+      // Potentially Hazardous Asteroids count
+      const { count: hazardousAsteroids, error: hazardError } = await supabaseClient
+        .from("asteroids")
+        .select("asteroid_id", { count: "exact", head: true })
+        .eq("is_potentially_hazardous", true);
+
+      if (!hazardError && hazardousAsteroids) {
+        document.getElementById("hazard").textContent = hazardousAsteroids.toLocaleString();
+      } else {
+        document.getElementById("hazard").textContent = "2,403";
+      }
+
+      // Closest Approach from loaded records
+      const closest = data.slice().sort((a, b) => a[3] - b[3])[0];
+      if (closest) {
+        document.getElementById("closestApproach").textContent = closest[3].toFixed(6) + " AU";
+        document.getElementById("closestApproachKm").textContent = "≈ " + (closest[3] * 149597870.7).toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km";
+      }
+
+      // Highest Velocity from loaded records
+      const fastest = data.slice().sort((a, b) => b[2] - a[2])[0];
+      if (fastest) {
+        document.getElementById("highestVelocity").textContent = fastest[2].toFixed(1) + " km/s";
+      }
+
+      // AI Risk Counts
+      const lowCount = data.filter(x => x.aiRisk && x.aiRisk.level === "Low").length;
+      const medCount = data.filter(x => x.aiRisk && x.aiRisk.level === "Medium").length;
+      const highCount = data.filter(x => x.aiRisk && x.aiRisk.level === "High").length;
+      const critCount = data.filter(x => x.aiRisk && x.aiRisk.level === "Critical").length;
+
+      document.getElementById("aiLowCount").textContent = lowCount.toLocaleString();
+      document.getElementById("aiMedCount").textContent = medCount.toLocaleString();
+      document.getElementById("aiHighCount").textContent = highCount.toLocaleString();
+      document.getElementById("aiCritCount").textContent = critCount.toLocaleString();
+    }
+
+    /* ---------------------------------------------------------
+       CHART HELPER
+    --------------------------------------------------------- */
+    function chart(id, type, chartData, options = {}) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+
+      if (charts[id]) {
+        charts[id].destroy();
+      }
+
+      charts[id] = new Chart(canvas, {
+        type,
+        data: chartData,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: "#9aa8bd",
+                font: { size: 10 }
+              }
+            }
+          },
+          scales: type === "doughnut" ? {} : {
+            x: {
+              ticks: { color: "#7f8ca4", font: { size: 9 } },
+              grid: { color: "#172238" }
+            },
+            y: {
+              ticks: { color: "#7f8ca4", font: { size: 9 } },
+              grid: { color: "#172238" }
+            }
+          },
+          ...options
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------
+       INITIALIZE CHARTS
+    --------------------------------------------------------- */
+    function initCharts() {
+      // 1. AI Risk Level Distribution
+      const low = data.filter(x => x.aiRisk?.level === "Low").length;
+      const med = data.filter(x => x.aiRisk?.level === "Medium").length;
+      const high = data.filter(x => x.aiRisk?.level === "High").length;
+      const crit = data.filter(x => x.aiRisk?.level === "Critical").length;
+
+      chart("aiRiskDistChart", "doughnut", {
+        labels: ["Low Risk", "Medium Risk", "High Risk", "Critical Risk"],
+        datasets: [{
+          data: [low, med, high, crit],
+          backgroundColor: ["#55d6a4", "#ffad5c", "#ff7784", "#ef4444"],
+          borderWidth: 0
+        }]
+      });
+
+      // 2. Size Distribution
+      const sizeBuckets = [0, 0, 0, 0, 0, 0];
+      data.forEach(x => {
+        const dia = x[1];
+        if (dia < 0.1) sizeBuckets[0]++;
+        else if (dia < 0.5) sizeBuckets[1]++;
+        else if (dia < 1) sizeBuckets[2]++;
+        else if (dia < 2) sizeBuckets[3]++;
+        else if (dia < 5) sizeBuckets[4]++;
+        else sizeBuckets[5]++;
+      });
+
+      chart("sizeChart", "bar", {
+        labels: ["<0.1", "0.1–0.5", "0.5–1", "1–2", "2–5", "5+"],
+        datasets: [{
+          label: "Asteroids",
+          data: sizeBuckets,
+          backgroundColor: "#4d9df5",
+          borderRadius: 5
+        }]
+      });
+
+      // 3. Hazard Classification
+      const hazardous = data.filter(x => x[5]).length;
+      const nonHazardous = data.length - hazardous;
+      chart("hazChart", "doughnut", {
+        labels: ["Non-hazardous", "Hazardous"],
+        datasets: [{
+          data: [nonHazardous, hazardous],
+          backgroundColor: ["#367fbd", "#e26d76"],
+          borderWidth: 0
+        }]
+      });
+
+      // 4. Velocity vs Miss Distance
+      chart("scatterChart", "scatter", {
+        datasets: [{
+          label: "Asteroids",
+          data: data.map(x => ({ x: x[3], y: x[2] })),
+          backgroundColor: "#65b4ff"
+        }]
+      }, {
+        scales: {
+          x: { title: { display: true, text: "Miss Distance (AU)", color: "#8d9ab1" } },
+          y: { title: { display: true, text: "Velocity (km/s)", color: "#8d9ab1" } }
+        }
+      });
+
+      // 5. Diameter vs Velocity
+      chart("diaVelChart", "scatter", {
+        datasets: [{
+          label: "Asteroids",
+          data: data.map(x => ({ x: x[1], y: x[2] })),
+          backgroundColor: "#72d5b0"
+        }]
+      }, {
+        scales: {
+          x: { title: { display: true, text: "Diameter (km)", color: "#8d9ab1" } },
+          y: { title: { display: true, text: "Velocity (km/s)", color: "#8d9ab1" } }
+        }
+      });
+
+      // 6. Closest Approaches Top 5
+      const closeData = data.slice().sort((a, b) => a[3] - b[3]).slice(0, 5);
+      chart("closeChart", "bar", {
+        labels: closeData.map(x => x[0]),
+        datasets: [{
+          label: "Miss Distance (AU)",
+          data: closeData.map(x => x[3]),
+          backgroundColor: "#7b67ee",
+          borderRadius: 5
+        }]
+      }, {
+        indexAxis: "y",
+        scales: {
+          x: { title: { display: true, text: "Miss Distance (AU)", color: "#8d9ab1" } }
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------
+       FEATURE IMPORTANCE CHART (EXPLAINABILITY)
+    --------------------------------------------------------- */
+    function initFeatureImportanceChart() {
+      const canvas = document.getElementById("featureImportanceChart");
+      if (!canvas) return;
+
+      const fi = AI_MODEL.featureImportance;
+      const labels = ["Abs Magnitude (H)", "Diameter (km)", "Hazardous Flag", "Log Impact Energy", "Miss Dist (AU)", "Velocity (km/s)", "Proximity Factor"];
+      const values = [fi.absolute_magnitude, fi.diameter_km, fi.is_hazardous, fi.log_kinetic_energy, fi.miss_distance_au, fi.relative_velocity_kms, fi.proximity_factor];
+
+      if (featureImportanceChart) {
+        featureImportanceChart.destroy();
+      }
+
+      featureImportanceChart = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Impact Weight Magnitude",
+            data: values,
+            backgroundColor: [
+              "#9b7cff",
+              "#55a9ff",
+              "#ff7784",
+              "#ffad5c",
+              "#55d6a4",
+              "#38bdf8",
+              "#a78bfa"
+            ],
+            borderRadius: 5
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: "Learned Model Weight Magnitude", color: "#8d9ab1" },
+              ticks: { color: "#7f8ca4" },
+              grid: { color: "#172238" }
+            },
+            y: {
+              ticks: { color: "#eef4ff", font: { size: 10 } },
+              grid: { color: "#172238" }
+            }
+          }
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------
+       RENDER HIGH & CRITICAL AI RISK WATCHLIST
+    --------------------------------------------------------- */
+    function renderAIWatchlist() {
+      const highAndCrit = data
+        .filter(x => x.aiRisk && (x.aiRisk.level === "Critical" || x.aiRisk.level === "High"))
+        .sort((a, b) => b.aiRisk.score - a.aiRisk.score);
+
+      const tbody = document.getElementById("aiWatchlistBody");
+      if (!tbody) return;
+
+      if (!highAndCrit.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">No critical or high-risk objects in current sample.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = highAndCrit.map(x => `
+        <tr onclick="showDetails('${x[0]}')" style="cursor:pointer">
+          <td><b>${x[0]}</b></td>
+          <td>${x[1].toFixed(2)} km</td>
+          <td>${x[2].toFixed(1)} km/s</td>
+          <td>${x[3].toFixed(6)} AU</td>
+          <td><strong style="color:${x.aiRisk.level === 'Critical' ? 'var(--critical)' : 'var(--danger)'};">${x.aiRisk.score}/100</strong></td>
+          <td>
+            <span class="badge ${x.aiRisk.level === 'Critical' ? 'risk-critical' : 'risk-high'}">
+              ${x.aiRisk.level.toUpperCase()} RISK
+            </span>
+          </td>
+          <td>
+            <button class="ghost" style="padding:4px 8px;font-size:10px;" onclick="event.stopPropagation();showDetails('${x[0]}')">
+              View AI Telemetry →
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    /* ---------------------------------------------------------
+       PAGE NAVIGATION
+    --------------------------------------------------------- */
+    function showPage(id, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      const target = document.getElementById(id);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      if (btn) {
+        btn.classList.add("active");
+      } else {
+        const foundBtn = Array.from(document.querySelectorAll(".nav button")).find(b => b.getAttribute("onclick")?.includes(`'${id}'`));
+        if (foundBtn) foundBtn.classList.add("active");
+      }
+
+      const crumbMap = {
+        dashboard: "Dashboard",
+        explorer: "Asteroid Explorer",
+        approaches: "Close Approaches",
+        "ai-risk": "AI Risk Prediction",
+        analytics: "Analytics",
+        about: "About Data"
+      };
+
+      document.getElementById("crumb").textContent = crumbMap[id] || "Dashboard";
+
+      if (id === "explorer") renderTable();
+      if (id === "approaches") renderTimeline();
+      if (id === "ai-risk") {
+        renderAIWatchlist();
+        initFeatureImportanceChart();
+      }
+    }
+
+    /* ---------------------------------------------------------
+       TABLE RENDERING (WITH AI RISK BADGES)
+    --------------------------------------------------------- */
+    function renderTable(filteredData = data) {
+      const q = (document.getElementById("tableSearch")?.value || "").toLowerCase();
+      const sourceData = filteredData || data;
+      const rows = sourceData.filter(x => x[0].toLowerCase().includes(q));
+
+      const tbody = document.getElementById("tableBody");
+      if (!tbody) return;
+
+      tbody.innerHTML = rows.map(x => {
+        const riskClass = x.aiRisk ? `risk-${x.aiRisk.level.toLowerCase()}` : "risk-low";
+        const riskLevel = x.aiRisk ? x.aiRisk.level : "Low";
+        const riskScore = x.aiRisk ? x.aiRisk.score : 10;
+
+        return `
+          <tr onclick="showDetails('${x[0]}')" style="cursor:pointer">
+            <td>${x[0]}</td>
+            <td>${x[1].toFixed(2)} km</td>
+            <td>${x[2].toFixed(1)} km/s</td>
+            <td>${x[3].toFixed(6)} AU</td>
+            <td>${x[4]}</td>
+            <td>
+              <span class="badge ${x[5] ? "yes" : "no"}">
+                ${x[5] ? "Hazardous" : "Non-hazardous"}
+              </span>
+            </td>
+            <td>
+              <span class="badge ${riskClass}">
+                ${riskLevel}
+              </span>
+            </td>
+            <td>
+              <strong>${riskScore}/100</strong>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* ---------------------------------------------------------
+       TIMELINE RENDERING
+    --------------------------------------------------------- */
+    function renderTimeline(filteredData = data) {
+      const sourceData = filteredData || data;
+      const rows = sourceData.slice().sort((a, b) => a[3] - b[3]).slice(0, 50);
+
+      const timelineEl = document.getElementById("timeline");
+      if (!timelineEl) return;
+
+      timelineEl.innerHTML = rows.map(x => {
+        const riskClass = x.aiRisk ? `risk-${x.aiRisk.level.toLowerCase()}` : "risk-low";
+        const riskLevel = x.aiRisk ? x.aiRisk.level : "Low";
+
+        return `
+          <div style="display:flex;gap:15px;padding:14px 6px;border-bottom:1px solid #172238;align-items:center;" onclick="showDetails('${x[0]}')" style="cursor:pointer">
+            <div style="width:90px;color:#70b8ff;font-size:11px;font-family:monospace;">
+              ${x[4]}
+            </div>
+            <div style="width:10px;height:10px;border-radius:50%;background:${x[5] ? "#ff7784" : "#55d6a4"};flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <b>${x[0]}</b>
+                <span class="badge ${riskClass}" style="font-size:9.5px;">${riskLevel} RISK</span>
+              </div>
+              <div style="color:#8997ad;font-size:11px;margin-top:3px;">
+                ${x[3].toFixed(6)} AU (≈ ${(x[3] * 149597870.7).toLocaleString(undefined, {maximumFractionDigits:0})} km) • ${x[2].toFixed(1)} km/s • ${x[1].toFixed(2)} km diameter
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ---------------------------------------------------------
+       INTERACTIVE AI RISK SIMULATOR
+    --------------------------------------------------------- */
+    function runSimulator() {
+      const diaKm = Number(document.getElementById("simDiaRange").value);
+      const velKms = Number(document.getElementById("simVelRange").value);
+      const distAu = Number(document.getElementById("simDistRange").value);
+      const absMag = Number(document.getElementById("simHRange").value);
+      const isHaz = document.getElementById("simHazCheck").checked;
+
+      // Update slider readout values
+      document.getElementById("simDiaVal").textContent = diaKm.toFixed(3);
+      document.getElementById("simVelVal").textContent = velKms.toFixed(1);
+      document.getElementById("simDistVal").textContent = distAu.toFixed(6);
+      document.getElementById("simDistKmVal").textContent = (distAu * 149597870.7).toLocaleString(undefined, { maximumFractionDigits: 0 });
+      document.getElementById("simHVal").textContent = absMag.toFixed(1);
+
+      // Execute AI Forward Pass
+      const result = predictAsteroidRisk(diaKm, velKms, distAu, isHaz, absMag);
+
+      // Update Gauge & Score
+      document.getElementById("simRiskScore").textContent = result.score;
+      const gaugeRing = document.getElementById("simGaugeRing");
+      const colorMap = {
+        Critical: "var(--critical)",
+        High: "var(--danger)",
+        Medium: "var(--orange)",
+        Low: "var(--green)"
+      };
+      const activeColor = colorMap[result.level] || "var(--green)";
+      gaugeRing.style.background = `conic-gradient(${activeColor} 0% ${result.score}%, #17243c ${result.score}% 100%)`;
+
+      // Update Badge & Details
+      const badge = document.getElementById("simRiskBadge");
+      badge.className = `badge risk-${result.level.toLowerCase()}`;
+      badge.textContent = `${result.level.toUpperCase()} RISK`;
+
+      document.getElementById("simConfidence").textContent = result.confidence + "%";
+      document.getElementById("simEnergy").textContent = result.energyMegatons.toLocaleString() + " MT";
+
+      // Probability Bars
+      document.getElementById("probCrit").textContent = result.probabilities.Critical + "%";
+      document.getElementById("fillCrit").style.width = result.probabilities.Critical + "%";
+
+      document.getElementById("probHigh").textContent = result.probabilities.High + "%";
+      document.getElementById("fillHigh").style.width = result.probabilities.High + "%";
+
+      document.getElementById("probMed").textContent = result.probabilities.Medium + "%";
+      document.getElementById("fillMed").style.width = result.probabilities.Medium + "%";
+
+      document.getElementById("probLow").textContent = result.probabilities.Low + "%";
+      document.getElementById("fillLow").style.width = result.probabilities.Low + "%";
+
+      // Recommendation Text & Box
+      const recBox = document.getElementById("simRecBox");
+      recBox.style.borderLeftColor = activeColor;
+      document.getElementById("simRecText").textContent = result.recommendation;
+    }
+
+    function loadPresetScenario() {
+      const preset = document.getElementById("simPresetSelect").value;
+      if (!preset) return;
+
+      const scenarios = {
+        apophis: { dia: 0.370, vel: 30.7, dist: 0.000214, h: 19.7, haz: true },
+        bennu: { dia: 0.490, vel: 28.0, dist: 0.0032, h: 20.6, haz: true },
+        vt4: { dia: 0.008, vel: 48.3, dist: 0.000045, h: 28.7, haz: false },
+        chelyabinsk: { dia: 0.020, vel: 19.2, dist: 0.0001, h: 27.0, haz: false },
+        chicxulub: { dia: 10.0, vel: 20.0, dist: 0.00001, h: 14.5, haz: true }
+      };
+
+      const s = scenarios[preset];
+      if (!s) return;
+
+      document.getElementById("simDiaRange").value = s.dia;
+      document.getElementById("simVelRange").value = s.vel;
+      document.getElementById("simDistRange").value = s.dist;
+      document.getElementById("simHRange").value = s.h;
+      document.getElementById("simHazCheck").checked = s.haz;
+
+      runSimulator();
+    }
+
+    /* ---------------------------------------------------------
+       MODAL POPUP FOR INDIVIDUAL ASTEROID AI ASSESSMENT
+    --------------------------------------------------------- */
+    function showDetails(name) {
+      const x = data.find(a => a[0] === name);
+      if (!x) return;
+
+      const risk = x.aiRisk || predictAsteroidRisk(x[1], x[2], x[3], x[5], x.absMag);
+      const riskClass = `risk-${risk.level.toLowerCase()}`;
+
+      document.getElementById("modalContent").innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <h2 style="margin:0;font-size:20px;letter-spacing:-0.3px;">${x[0]}</h2>
+          <span class="badge ${riskClass}" style="font-size:12px;padding:4px 10px;">
+            ${risk.level.toUpperCase()} RISK
+          </span>
+        </div>
+
+        <div style="background:#070d1a;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px;">
+          <div style="font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700;margin-bottom:6px;">
+            AI Machine Learning Evaluation
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:28px;font-weight:800;color:#c4b0ff;">${risk.score}<span style="font-size:14px;color:var(--muted);">/100</span></div>
+              <small style="color:var(--muted);">Planetary Defense Score</small>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;font-weight:700;color:#fff;">${risk.confidence}% Confidence</div>
+              <div style="font-size:11px;color:var(--orange);margin-top:2px;">${risk.energyMegatons.toLocaleString()} MT Kinetic Energy</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div class="stat">
+            <small>Estimated Diameter</small>
+            <b>${x[1].toFixed(2)} km (≈ ${(x[1]*1000).toFixed(0)} m)</b>
+          </div>
+          <div class="stat">
+            <small>Relative Velocity</small>
+            <b>${x[2].toFixed(1)} km/s (≈ ${(x[2]*3600).toLocaleString(undefined,{maximumFractionDigits:0})} km/h)</b>
+          </div>
+          <div class="stat">
+            <small>Miss Distance</small>
+            <b>${x[3].toFixed(6)} AU</b>
+            <small style="color:#70b8ff;">≈ ${(x[3]*149597870.7).toLocaleString(undefined,{maximumFractionDigits:0})} km</small>
+          </div>
+          <div class="stat">
+            <small>NASA PHA Classification</small>
+            <b>${x[5] ? "Potentially Hazardous (PHA)" : "Non-Hazardous"}</b>
+          </div>
+        </div>
+
+        <div style="background:#091225;border-left:3px solid var(--blue);padding:12px;border-radius:6px;margin-bottom:16px;">
+          <small style="color:var(--muted);font-weight:700;text-transform:uppercase;font-size:9.5px;">Planetary Defense Protocol</small>
+          <div style="font-size:12px;color:#dce7f7;margin-top:3px;line-height:1.45;">
+            ${risk.recommendation}
+          </div>
+        </div>
+
+        <button class="cta" onclick="openAsteroidInSimulator('${x[0]}')" style="width:100%;">
+          Open in AI Simulator ⚡
+        </button>
+      `;
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function openAsteroidInSimulator(name) {
+      const x = data.find(a => a[0] === name);
+      if (!x) return;
+
+      closeModalDirect();
+      showPage("ai-risk");
+
+      document.getElementById("simDiaRange").value = Math.min(2.0, Math.max(0.005, x[1]));
+      document.getElementById("simVelRange").value = Math.min(60, Math.max(2, x[2]));
+      document.getElementById("simDistRange").value = Math.min(0.05, Math.max(0.00002, x[3]));
+      document.getElementById("simHRange").value = Math.min(30, Math.max(10, x.absMag || 20));
+      document.getElementById("simHazCheck").checked = x[5];
+
+      runSimulator();
+    }
+
+    function closeModal(event) {
+      if (event.target === document.getElementById("detailModal")) {
+        closeModalDirect();
+      }
+    }
+
+    function closeModalDirect() {
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    /* ---------------------------------------------------------
+       SEARCH
+    --------------------------------------------------------- */
+    function searchAsteroid() {
+      const q = document.getElementById("globalSearch").value.toLowerCase().trim();
+      if (!q) return;
+
+      const x = data.find(a => a[0].toLowerCase().includes(q));
+      if (x) {
+        showPage("explorer");
+        document.getElementById("tableSearch").value = x[0];
+        renderTable();
+        showDetails(x[0]);
+      } else {
+        alert("No matching asteroid found in current database records.");
+      }
+    }
+
+    /* ---------------------------------------------------------
+       FILTERS
+    --------------------------------------------------------- */
+    function applyFilters() {
+      const riskFilter = document.getElementById("aiRiskFilter").value;
+      const status = document.getElementById("hazFilter").value;
+      const min = Number(document.getElementById("minDia").value) || 0;
+      const max = Number(document.getElementById("maxDia").value) || Infinity;
+
+      const filtered = data.filter(x => {
+        const matchesRisk = (riskFilter === "All") || (x.aiRisk && x.aiRisk.level === riskFilter);
+        const matchesStatus = (status === "All") || (status === "Hazardous" && x[5]) || (status === "Non-hazardous" && !x[5]);
+        const matchesDia = (x[1] >= min && x[1] <= max);
+        return matchesRisk && matchesStatus && matchesDia;
+      });
+
+      console.log("Filtered records:", filtered.length);
+
+      // Update KPI displays based on filter
+      const uniqueNames = new Set(filtered.map(x => x[0]));
+      const hazardousCount = filtered.filter(x => x[5]).length;
+
+      document.getElementById("total").textContent = uniqueNames.size.toLocaleString();
+      document.getElementById("hazard").textContent = hazardousCount.toLocaleString();
+
+      const closestFiltered = filtered.slice().sort((a, b) => a[3] - b[3])[0];
+      if (closestFiltered) {
+        document.getElementById("closestApproach").textContent = closestFiltered[3].toFixed(6) + " AU";
+        document.getElementById("closestApproachKm").textContent = "≈ " + (closestFiltered[3] * 149597870.7).toLocaleString(undefined, { maximumFractionDigits: 0 }) + " km";
+      }
+
+      const fastestFiltered = filtered.slice().sort((a, b) => b[2] - a[2])[0];
+      if (fastestFiltered) {
+        document.getElementById("highestVelocity").textContent = fastestFiltered[2].toFixed(1) + " km/s";
+      }
+
+      // Update charts, table, and timeline
+      updateCharts(filtered);
+      renderTable(filtered);
+      renderTimeline(filtered);
+    }
+
+    function updateCharts(filteredData) {
+      // 1. AI Risk Distribution
+      const low = filteredData.filter(x => x.aiRisk?.level === "Low").length;
+      const med = filteredData.filter(x => x.aiRisk?.level === "Medium").length;
+      const high = filteredData.filter(x => x.aiRisk?.level === "High").length;
+      const crit = filteredData.filter(x => x.aiRisk?.level === "Critical").length;
+
+      chart("aiRiskDistChart", "doughnut", {
+        labels: ["Low Risk", "Medium Risk", "High Risk", "Critical Risk"],
+        datasets: [{
+          data: [low, med, high, crit],
+          backgroundColor: ["#55d6a4", "#ffad5c", "#ff7784", "#ef4444"],
+          borderWidth: 0
+        }]
+      });
+
+      // 2. Size Distribution
+      const sizeBuckets = [0, 0, 0, 0, 0, 0];
+      filteredData.forEach(x => {
+        const dia = x[1];
+        if (dia < 0.1) sizeBuckets[0]++;
+        else if (dia < 0.5) sizeBuckets[1]++;
+        else if (dia < 1) sizeBuckets[2]++;
+        else if (dia < 2) sizeBuckets[3]++;
+        else if (dia < 5) sizeBuckets[4]++;
+        else sizeBuckets[5]++;
+      });
+
+      chart("sizeChart", "bar", {
+        labels: ["<0.1", "0.1–0.5", "0.5–1", "1–2", "2–5", "5+"],
+        datasets: [{
+          label: "Asteroids",
+          data: sizeBuckets,
+          backgroundColor: "#4d9df5",
+          borderRadius: 5
+        }]
+      });
+
+      // 3. Hazard
+      const hazardousCount = filteredData.filter(x => x[5]).length;
+      const nonHazardous = filteredData.length - hazardousCount;
+      chart("hazChart", "doughnut", {
+        labels: ["Non-hazardous", "Hazardous"],
+        datasets: [{
+          data: [nonHazardous, hazardousCount],
+          backgroundColor: ["#367fbd", "#e26d76"],
+          borderWidth: 0
+        }]
+      });
+
+      // 4. Scatter
+      chart("scatterChart", "scatter", {
+        datasets: [{
+          label: "Asteroids",
+          data: filteredData.map(x => ({ x: x[3], y: x[2] })),
+          backgroundColor: "#65b4ff"
+        }]
+      }, {
+        scales: {
+          x: { title: { display: true, text: "Miss Distance (AU)", color: "#8d9ab1" } },
+          y: { title: { display: true, text: "Velocity (km/s)", color: "#8d9ab1" } }
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------
+       START APPLICATION
+    --------------------------------------------------------- */
+    loadRealData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# VS Code settings
+.vscode/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# API keys and credentials
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.json
+*.key
+*.pem
+
+# Jupyter Notebook cache
+.ipynb_checkpoints/
+
+# Node dependencies
+node_modules/
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Compressed files
+*.zip
+*.rar
+
+# Backup files
+*.bak
+*.backup
+*.old
